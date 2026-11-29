@@ -1,0 +1,107 @@
+@startuml Medora_Sequence
+skinparam monochrome true
+skinparam shadowing false
+skinparam handwritten false
+skinparam defaultFontName Times New Roman
+skinparam defaultFontSize 11
+skinparam defaultFontStyle plain
+skinparam backgroundColor White
+skinparam ArrowColor Black
+hide footbox
+skinparam sequenceParticipantUnderline false
+skinparam ParticipantPadding 8
+skinparam BoxPadding 4
+skinparam SequenceGroupHeaderFontStyle plain
+skinparam SequenceGroupBodyBackgroundColor White
+skinparam SequenceGroupHeaderBackgroundColor White
+skinparam sequence {
+  ArrowColor Black
+  LifeLineBorderColor Black
+  LifeLineBackgroundColor White
+  ParticipantBorderColor Black
+  ParticipantBackgroundColor White
+  ParticipantFontStyle plain
+  ActorBorderColor Black
+  ActorBackgroundColor White
+  ActorFontStyle plain
+  GroupBorderColor Black
+  GroupBackgroundColor White
+  GroupHeaderFontStyle plain
+}
+skinparam databaseBorderColor Black
+skinparam databaseBackgroundColor White
+
+actor "Пользователь" as User
+participant "«react»\n:UI" as UI
+participant "«spring»\n:Controller" as Ctrl
+participant "«spring»\n:Service" as Svc
+participant "«spring»\n:Repository" as Repo
+database "БД" as DB
+
+User -> UI : нажать «Принято»
+UI --> User : подтверждение действия
+User -> UI : подтвердить
+UI -> Ctrl : POST /api/doses/{id}/take
+activate Ctrl
+Ctrl -> Ctrl : validate()
+
+alt ошибка ввода / нет авторизации
+  Ctrl --> UI : 400 / 401
+  deactivate Ctrl
+  UI --> User : ошибка ввода
+else данные верны
+  Ctrl -> Svc : markTaken(dto)
+  activate Svc
+  Svc -> Svc : BEGIN
+  Svc -> Repo : findByIdAndUser()
+  activate Repo
+  Repo -> DB : SELECT
+  DB --> Repo : результат
+  Repo --> Svc : DoseIntake | null
+  deactivate Repo
+
+  alt доза найдена
+    Svc -> Repo : updateStatus(TAKEN)
+    activate Repo
+    Repo -> DB : UPDATE
+    DB --> Repo : OK
+    Repo --> Svc : OK
+    deactivate Repo
+    Svc -> Repo : decreaseStock()
+    activate Repo
+    Repo -> DB : UPDATE
+    DB --> Repo : OK
+    Repo --> Svc : OK
+    deactivate Repo
+
+    alt успех
+      Svc -> Svc : COMMIT
+      Svc --> Ctrl : DTO
+      deactivate Svc
+      Ctrl --> UI : 200 OK
+      deactivate Ctrl
+      UI --> User : приём отмечен
+    else сбой записи
+      Svc -> Svc : ROLLBACK
+      Svc --> Ctrl : Exception
+      deactivate Svc
+      Ctrl --> UI : 500 Error
+      deactivate Ctrl
+      UI --> User : сбой записи
+    end
+  else доза не найдена
+    Svc --> Ctrl : NotFoundException
+    deactivate Svc
+    Ctrl --> UI : 404
+    deactivate Ctrl
+    UI --> User : доза не найдена
+  end
+end
+
+destroy UI
+destroy Ctrl
+destroy Svc
+destroy Repo
+destroy DB
+
+@enduml

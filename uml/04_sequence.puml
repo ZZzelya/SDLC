@@ -49,7 +49,6 @@ Ctrl -> Ctrl : validate()
 
 alt ошибка ввода / нет авторизации
   Ctrl --> UI : 400 / 401
-  deactivate Ctrl
   UI --> User : Ошибка ввода
 else данные верны
   Ctrl -> Svc : markTaken(dto)
@@ -97,29 +96,26 @@ else данные верны
     alt успех
       Svc -> Svc : COMMIT
       Svc --> Ctrl : DTO
-      deactivate Svc
       Ctrl --> UI : 200 OK
-      deactivate Ctrl
       UI --> User : Приём отмечен
     else сбой записи
       Svc -> Svc : ROLLBACK
       Svc --> Ctrl : Exception
-      deactivate Svc
       Ctrl --> UI : 500 Error
-      deactivate Ctrl
       UI --> User : Сбой записи
     end
   else доза не найдена
     Svc --> Ctrl : NotFoundException
-    deactivate Svc
     Ctrl --> UI : 404
-    deactivate Ctrl
     UI --> User : Доза не найдена
   end
+  deactivate Svc
 end
 
+deactivate Ctrl
 deactivate UI
 deactivate User
+
 destroy User
 destroy UI
 destroy Ctrl

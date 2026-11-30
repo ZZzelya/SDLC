@@ -38,9 +38,11 @@ participant "«spring»\n:Service" as Svc
 participant "«spring»\n:Repository" as Repo
 database "БД" as DB
 
-User -> UI : нажать «Принято»
-UI --> User : подтверждение действия
-User -> UI : подтвердить
+activate User
+User -> UI : Нажать «Принято»
+activate UI
+UI --> User : Подтверждение действия
+User -> UI : «Подтвердить»
 UI -> Ctrl : POST /api/doses/{id}/take
 activate Ctrl
 Ctrl -> Ctrl : validate()
@@ -48,7 +50,7 @@ Ctrl -> Ctrl : validate()
 alt ошибка ввода / нет авторизации
   Ctrl --> UI : 400 / 401
   deactivate Ctrl
-  UI --> User : ошибка ввода
+  UI --> User : Ошибка ввода
 else данные верны
   Ctrl -> Svc : markTaken(dto)
   activate Svc
@@ -56,7 +58,9 @@ else данные верны
   Svc -> Repo : findByIdAndUser()
   activate Repo
   Repo -> DB : SELECT
+  activate DB
   DB --> Repo : результат
+  deactivate DB
   Repo --> Svc : DoseIntake | null
   deactivate Repo
 
@@ -64,15 +68,31 @@ else данные верны
     Svc -> Repo : updateStatus(TAKEN)
     activate Repo
     Repo -> DB : UPDATE
+    activate DB
     DB --> Repo : OK
+    deactivate DB
     Repo --> Svc : OK
     deactivate Repo
+
     Svc -> Repo : decreaseStock()
     activate Repo
     Repo -> DB : UPDATE
+    activate DB
     DB --> Repo : OK
+    deactivate DB
     Repo --> Svc : OK
     deactivate Repo
+
+    opt низкий остаток
+      Svc -> Repo : save(Notification)
+      activate Repo
+      Repo -> DB : INSERT
+      activate DB
+      DB --> Repo : OK
+      deactivate DB
+      Repo --> Svc : Notification
+      deactivate Repo
+    end
 
     alt успех
       Svc -> Svc : COMMIT
@@ -80,24 +100,27 @@ else данные верны
       deactivate Svc
       Ctrl --> UI : 200 OK
       deactivate Ctrl
-      UI --> User : приём отмечен
+      UI --> User : Приём отмечен
     else сбой записи
       Svc -> Svc : ROLLBACK
       Svc --> Ctrl : Exception
       deactivate Svc
       Ctrl --> UI : 500 Error
       deactivate Ctrl
-      UI --> User : сбой записи
+      UI --> User : Сбой записи
     end
   else доза не найдена
     Svc --> Ctrl : NotFoundException
     deactivate Svc
     Ctrl --> UI : 404
     deactivate Ctrl
-    UI --> User : доза не найдена
+    UI --> User : Доза не найдена
   end
 end
 
+deactivate UI
+deactivate User
+destroy User
 destroy UI
 destroy Ctrl
 destroy Svc

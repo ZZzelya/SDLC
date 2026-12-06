@@ -1,0 +1,103 @@
+@startuml Medora_Class
+skinparam monochrome true
+skinparam shadowing false
+skinparam handwritten false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam backgroundColor White
+skinparam classBackgroundColor White
+skinparam classBorderColor Black
+skinparam ArrowColor Black
+skinparam linetype ortho
+skinparam nodesep 100
+skinparam ranksep 70
+skinparam Padding 8
+skinparam minClassWidth 170
+skinparam classAttributeIconSize 0
+
+title Диаграмма классов — Medora (MVP)
+
+class Notification {
+  -id: UUID
+  -channel: String
+  -sendAt: DateTime
+  -sent: boolean
+  --
+  +schedule()
+  +markSent()
+}
+
+class User {
+  -id: UUID
+  -email: String
+  -passwordHash: String
+  -fullName: String
+  #timezone: String
+  -createdAt: DateTime
+  --
+  +register()
+  +authenticate()
+  #hashPassword()
+}
+
+class Medication {
+  -id: UUID
+  -name: String
+  -dosage: String
+  -form: String
+  -instructions: String
+  -isActive: boolean
+  --
+  +create()
+  +update()
+  +deactivate()
+}
+
+class PdfReport {
+  -id: UUID
+  -periodFrom: LocalDate
+  -periodTo: LocalDate
+  -filePath: String
+  -createdAt: DateTime
+  --
+  +generate()
+}
+
+class Schedule {
+  -id: UUID
+  -timesOfDay: List<LocalTime>
+  -daysOfWeek: Set<DayOfWeek>
+  -startDate: LocalDate
+  -endDate: LocalDate
+  --
+  +generateDoses()
+}
+
+class DoseInstance {
+  -id: UUID
+  -plannedAt: DateTime
+  -status: DoseStatus
+  -takenAt: DateTime
+  --
+  +markTaken()
+  +markSkipped()
+  +markMissed()
+}
+
+enum DoseStatus {
+  PLANNED
+  TAKEN
+  SKIPPED
+  MISSED
+}
+
+' по одной связи на сторону — стык ближе к центру края
+Notification -right-* User
+User *-right- Medication
+User *-down- PdfReport
+Medication *-down- Schedule
+Schedule *-down- DoseInstance
+PdfReport -right-o Medication
+DoseInstance -down-> DoseStatus
+
+@enduml

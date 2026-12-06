@@ -1,0 +1,65 @@
+@startuml Medora_Deployment
+skinparam monochrome true
+skinparam shadowing false
+skinparam handwritten false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam backgroundColor White
+skinparam linetype ortho
+skinparam nodesep 130
+skinparam ranksep 85
+skinparam componentStyle uml2
+skinparam ArrowColor Black
+skinparam artifactBackgroundColor White
+skinparam artifactBorderColor Black
+skinparam folderBackgroundColor White
+skinparam folderBorderColor Black
+skinparam componentBackgroundColor White
+skinparam componentBorderColor Black
+skinparam interfaceBackgroundColor White
+skinparam interfaceBorderColor Black
+skinparam nodeBackgroundColor White
+skinparam nodeBorderColor Black
+
+title Диаграмма развёртывания — Medora (MVP)
+
+artifact "«artifact» medora-app.zip" as ZIP {
+  folder "«folder» frontend" as FE {
+    file "«file» medora-web\n(React build)" as WebBuild
+  }
+  folder "«folder» backend" as BE {
+    file "«file» application.yml" as Yml
+    folder "«folder» lib" as LIB {
+      artifact "«library» medora-api.jar" as ApiJar
+      artifact "«library» pdf-generator.jar" as PdfJar
+    }
+  }
+}
+
+() "IWebUI" as IWeb
+component "«component» React SPA" as CompWeb
+component "«component» Medora API" as CompApi
+component "«component» PDF Module" as CompPdf
+
+IWeb -right- CompWeb
+CompWeb )-right- CompApi : \n               IRestApi
+CompApi )-right- CompPdf : \n               IPdfGen
+
+' слева от вертикальной стрелки (\l), не на линии
+WebBuild ..> CompWeb : «manifest»\l
+ApiJar ..> CompApi : «manifest»\l
+PdfJar ..> CompPdf : «manifest»\l
+
+node "Client Device\n[Web Browser]" as Client
+node "Application Host\n[medora-app.zip]" as Host
+database "Database Host\n[PostgreSQL 16]" as DbHost
+
+CompWeb -[hidden]down- Client
+CompApi -[hidden]down- Host
+CompPdf -[hidden]down- DbHost
+
+' подпись под стрелкой (как у JDBC)
+Client -right-> Host : \n\nHTTPS\n
+Host -right-> DbHost : \n\nJDBC / TCP 5432\n
+
+@enduml

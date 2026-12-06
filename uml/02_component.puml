@@ -1,0 +1,70 @@
+@startuml Medora_Component
+skinparam monochrome true
+skinparam shadowing false
+skinparam handwritten false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam backgroundColor White
+skinparam linetype ortho
+skinparam nodesep 70
+skinparam ranksep 65
+skinparam componentStyle uml2
+skinparam ArrowColor Black
+skinparam rectangleBackgroundColor White
+skinparam rectangleBorderColor Black
+skinparam componentBackgroundColor White
+skinparam componentBorderColor Black
+skinparam interfaceBackgroundColor White
+skinparam interfaceBorderColor Black
+
+title Диаграмма компонентов — Medora (MVP)
+
+rectangle "«subsystem» Client" as Client {
+  component ":ReactSPA" as SPA
+  component ":MedicationCardUI" as Card
+  component ":HistoryPdfUI" as Hist
+  component ":DailyOverviewUI" as Daily
+  Card -[hidden]right- Hist
+  Hist -[hidden]right- Daily
+  SPA -down- Card
+  SPA -down- Hist
+  SPA -down- Daily
+}
+
+rectangle "«subsystem» ApplicationServer" as App {
+  component ":ApiGateway" as GW
+  component ":MedicationService" as MedS
+  component ":DoseService" as DoseS
+  component ":PdfReportService" as PdfS
+  MedS -[hidden]right- DoseS
+  DoseS -[hidden]right- PdfS
+  GW -down- MedS
+  GW -down- DoseS
+  GW -down- PdfS
+}
+
+rectangle "«subsystem» DataStorage" as Data {
+  component ":JpaRepositories" as Repo
+  component ":PostgreSQL" as PG
+  component ":NotificationService" as Notif
+  component ":PdfFileStore" as Files
+  PG -[hidden]right- Notif
+  Notif -[hidden]right- Files
+  Repo -down- PG
+  Repo -down- Notif
+  Repo -down- Files
+}
+
+Client -[hidden]down- App
+App -[hidden]down- Data
+
+() "UserAccess" as IUser
+IUser -right- SPA
+
+' подписи правее сокета; без параллельных hidden на тех же рёбрах
+SPA )-right- GW :          RestApi
+MedS )-down- Repo :          PersistData
+DoseS )-down- Notif :          NotifyUser
+PdfS )-down- Files :          StoreFiles
+
+@enduml

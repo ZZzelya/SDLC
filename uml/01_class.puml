@@ -3,101 +3,221 @@ skinparam monochrome true
 skinparam shadowing false
 skinparam handwritten false
 skinparam defaultFontName Arial
-skinparam defaultFontSize 12
+skinparam defaultFontSize 11
 skinparam backgroundColor White
 skinparam classBackgroundColor White
 skinparam classBorderColor Black
+skinparam interfaceBackgroundColor White
+skinparam interfaceBorderColor Black
+skinparam rectangleBackgroundColor White
+skinparam rectangleBorderColor White
 skinparam ArrowColor Black
 skinparam linetype ortho
-skinparam nodesep 100
-skinparam ranksep 70
-skinparam Padding 8
-skinparam minClassWidth 170
+skinparam nodesep 35
+skinparam ranksep 50
+skinparam Padding 3
 skinparam classAttributeIconSize 0
+hide circle
+left to right direction
 
 title Диаграмма классов — Medora (MVP)
 
-class Notification {
-  -id: UUID
-  -channel: String
-  -sendAt: DateTime
-  -sent: boolean
-  --
-  +schedule()
-  +markSent()
+rectangle " " as C {
+  class PdfReportController {
+    pdfService: PdfReportService
+    --
+    PdfReportController()
+    export(from: LocalDate, to: LocalDate): PdfReport
+  }
+  class DoseController {
+    doseService: DoseService
+    --
+    DoseController()
+    markTaken(id: UUID): DoseInstance
+    markSkipped(id: UUID): DoseInstance
+  }
+  class AuthController {
+    authService: AuthService
+    --
+    AuthController()
+    register(dto: AuthDto): User
+    login(dto: LoginDto): String
+  }
+  PdfReportController -[hidden]down- DoseController
+  DoseController -[hidden]down- AuthController
 }
 
-class User {
-  -id: UUID
-  -email: String
-  -passwordHash: String
-  -fullName: String
-  #timezone: String
-  -createdAt: DateTime
-  --
-  +register()
-  +authenticate()
-  #hashPassword()
+rectangle " " as S {
+  class PdfReportService {
+    pdfClient: PdfGeneratorClient
+    reportRepo: PdfReportRepository
+    doseRepo: DoseRepository
+    --
+    PdfReportService()
+    export(uid: UUID, from: LocalDate, to: LocalDate): PdfReport
+  }
+  class DoseService {
+    doseRepo: DoseRepository
+    medicationRepo: MedicationRepository
+    --
+    DoseService()
+    markTaken(id: UUID): DoseInstance
+    markSkipped(id: UUID): DoseInstance
+    markMissed(id: UUID): DoseInstance
+  }
+  class AuthService {
+    userRepo: UserRepository
+    --
+    AuthService()
+    register(email: String, pwd: String): User
+    authenticate(email: String, pwd: String): String
+  }
+  PdfReportService -[hidden]down- DoseService
+  DoseService -[hidden]down- AuthService
 }
 
-class Medication {
-  -id: UUID
-  -name: String
-  -dosage: String
-  -form: String
-  -instructions: String
-  -isActive: boolean
-  --
-  +create()
-  +update()
-  +deactivate()
+rectangle " " as R {
+  interface PdfGeneratorClient {
+    isAvailable(): boolean
+    generate(uid: UUID, from: LocalDate, to: LocalDate): String
+  }
+  class LocalPdfGeneratorClient {
+    outputDir: String
+    timeoutMs: Integer = 5000
+    --
+    LocalPdfGeneratorClient()
+    generate(uid: UUID, from: LocalDate, to: LocalDate): String
+  }
+  interface PdfReportRepository {
+    save(report: PdfReport): PdfReport
+    findByUserId(uid: UUID): List<PdfReport>
+  }
+  interface DoseRepository {
+    findById(id: UUID): DoseInstance
+    findByUserAndDate(uid: UUID, day: LocalDate): List<DoseInstance>
+    save(dose: DoseInstance): DoseInstance
+  }
+  interface MedicationRepository {
+    findByUserId(uid: UUID): List<Medication>
+    findById(id: UUID): Medication
+    save(med: Medication): Medication
+  }
+  interface UserRepository {
+    findByEmail(email: String): User
+    save(user: User): User
+    existsByEmail(email: String): boolean
+  }
+  LocalPdfGeneratorClient -[hidden]down- PdfGeneratorClient
+  PdfGeneratorClient -[hidden]down- PdfReportRepository
+  PdfReportRepository -[hidden]down- DoseRepository
+  DoseRepository -[hidden]down- MedicationRepository
+  MedicationRepository -[hidden]down- UserRepository
 }
 
-class PdfReport {
-  -id: UUID
-  -periodFrom: LocalDate
-  -periodTo: LocalDate
-  -filePath: String
-  -createdAt: DateTime
-  --
-  +generate()
+rectangle " " as D {
+  class PdfReport {
+    id: UUID
+    periodFrom: LocalDate
+    periodTo: LocalDate
+    filePath: String
+    createdAt: DateTime
+    --
+    generate(): void
+  }
+  class Medication {
+    id: UUID
+    name: String
+    dosage: String
+    form: String
+    instructions: String
+    isActive: boolean
+    stockQty: Integer
+    --
+    create(): void
+    update(): void
+    deactivate(): void
+    decreaseStock(amount: Integer): Integer
+  }
+  class Schedule {
+    id: UUID
+    timesOfDay: List<LocalTime>
+    daysOfWeek: Set<DayOfWeek>
+    startDate: LocalDate
+    endDate: LocalDate
+    --
+    generateDoses(): List<DoseInstance>
+  }
+  class DoseInstance {
+    id: UUID
+    plannedAt: DateTime
+    status: DoseStatus
+    takenAt: DateTime
+    --
+    markTaken(): void
+    markSkipped(): void
+    markMissed(): void
+  }
+  enum DoseStatus {
+    PLANNED
+    TAKEN
+    SKIPPED
+    MISSED
+  }
+  class Notification {
+    id: UUID
+    channel: String
+    sendAt: DateTime
+    sent: boolean
+    --
+    schedule(): void
+    markSent(): void
+  }
+  class User {
+    id: UUID
+    email: String
+    passwordHash: String
+    fullName: String
+    timezone: String
+    --
+    addMedication(med: Medication): void
+    createReport(from: LocalDate, to: LocalDate): PdfReport
+  }
+  PdfReport -[hidden]down- Medication
+  Medication -[hidden]down- Schedule
+  Schedule -[hidden]down- DoseInstance
+  DoseInstance -[hidden]down- DoseStatus
+  DoseStatus -[hidden]down- Notification
+  Notification -[hidden]down- User
 }
 
-class Schedule {
-  -id: UUID
-  -timesOfDay: List<LocalTime>
-  -daysOfWeek: Set<DayOfWeek>
-  -startDate: LocalDate
-  -endDate: LocalDate
-  --
-  +generateDoses()
-}
+C -[hidden]right- S
+S -[hidden]right- R
+R -[hidden]right- D
 
-class DoseInstance {
-  -id: UUID
-  -plannedAt: DateTime
-  -status: DoseStatus
-  -takenAt: DateTime
-  --
-  +markTaken()
-  +markSkipped()
-  +markMissed()
-}
+' Controllers -> Services (короткие пунктиры, как на фото)
+PdfReportController ..> PdfReportService
+DoseController ..> DoseService
+AuthController ..> AuthService
 
-enum DoseStatus {
-  PLANNED
-  TAKEN
-  SKIPPED
-  MISSED
-}
+' Services -> Repos / clients
+PdfReportService ..> PdfGeneratorClient
+PdfReportService ..> PdfReportRepository
+LocalPdfGeneratorClient ..|> PdfGeneratorClient
+DoseService ..> DoseRepository
+DoseService ..> MedicationRepository
+AuthService ..> UserRepository
 
-' по одной связи на сторону — стык ближе к центру края
-Notification -right-* User
-User *-right- Medication
-User *-down- PdfReport
-Medication *-down- Schedule
-Schedule *-down- DoseInstance
-PdfReport -right-o Medication
-DoseInstance -down-> DoseStatus
+' Services -> Domain
+DoseService ..> DoseInstance
+AuthService ..> User
+
+' Domain structure (ромбы как на фото)
+User *-- Medication
+User *-- Notification
+User *-- PdfReport
+Medication *-- Schedule
+Schedule *-- DoseInstance
+DoseInstance --> DoseStatus
+PdfReport o-- Medication
 
 @enduml
